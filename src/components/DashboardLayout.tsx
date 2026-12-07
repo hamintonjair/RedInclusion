@@ -30,7 +30,9 @@ import {
   ChevronUp,
   ClipboardList,
   Sun,
-  Moon
+  Moon,
+  BookOpen,
+  ExternalLink
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '../lib/utils';
@@ -502,6 +504,26 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
             </AnimatePresence>
           </div>
 
+          {/* Cartilla Pedagógica Direct Link (Admin & Funcionario) */}
+          {user?.rol && ['admin', 'funcionario'].includes(user.rol) && (
+            <a
+              href="https://cartilla-inclusion-quibdo.onrender.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Cartilla Pedagógica de Derechos y Rutas de Atención"
+              className={cn(
+                "w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl transition-all duration-200 text-brand-green bg-brand-green/5 hover:bg-brand-green hover:text-white border border-brand-green/20 cursor-pointer group",
+                !isOpen && "justify-center px-2"
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <BookOpen size={18} className="text-brand-green group-hover:text-white shrink-0" />
+                {isOpen && <span className="text-xs uppercase tracking-wider font-extrabold">Cartilla Inclusión</span>}
+              </div>
+              {isOpen && <ExternalLink size={14} className="text-brand-green/70 group-hover:text-white shrink-0" />}
+            </a>
+          )}
+
           {/* 3. Perfil Direct Link (Settings Profile Trigger) */}
           <button
             type="button"
@@ -587,7 +609,21 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
-            <div className="hidden md:flex flex-col items-end mr-4">
+            {user?.rol && ['admin', 'funcionario'].includes(user.rol) && (
+              <a
+                href="https://cartilla-inclusion-quibdo.onrender.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 px-3.5 py-2 bg-brand-green/10 hover:bg-brand-green text-brand-green hover:text-white border border-brand-green/20 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-sm"
+                title="Abrir Cartilla Pedagógica de Inclusión Social"
+              >
+                <BookOpen size={15} />
+                <span className="hidden sm:inline">Cartilla Pedagógica</span>
+                <ExternalLink size={12} />
+              </a>
+            )}
+
+            <div className="hidden md:flex flex-col items-end mr-2">
               <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Secretaría de</span>
               <span className="text-xs font-bold text-brand-green uppercase tracking-tight">
                 {user?.secretaría?.replace('Secretaría de ', '') || 'Inclusión y Cohesión Social'}

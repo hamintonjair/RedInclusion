@@ -290,13 +290,23 @@ export const Dashboard: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <div className="bg-white/10 backdrop-blur-md p-4 px-6 rounded-2xl flex flex-col items-center border border-white/20">
               <span className="text-2xl font-black tracking-tighter">{new Date().toLocaleDateString('es-CO', { day: 'numeric' })}</span>
               <span className="text-[9px] font-black uppercase text-white/50 tracking-[0.2em]">
                 {new Date().toLocaleDateString('es-CO', { month: 'short' })}
               </span>
             </div>
+            <a
+              href="https://cartilla-inclusion-quibdo.onrender.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white text-brand-green h-16 px-6 rounded-2xl font-black text-[10px] uppercase tracking-[0.15em] hover:bg-emerald-50 transition-all shadow-xl flex items-center gap-3"
+            >
+              <BookOpen size={18} strokeWidth={2.5} />
+              Cartilla Pedagógica
+              <ExternalLink size={14} strokeWidth={2.5} />
+            </a>
             <button 
               onClick={handlePrint}
               className="bg-brand-red text-white h-16 px-6 rounded-2xl font-black text-[10px] uppercase tracking-[0.15em] hover:bg-red-700 transition-all shadow-xl shadow-brand-red/40 flex items-center gap-3 group"
@@ -308,6 +318,38 @@ export const Dashboard: React.FC = () => {
         </div>
         
         <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-white/10 rounded-full blur-[100px] -mr-32 -mt-32"></div>
+      </div>
+
+      {/* Cartilla Pedagógica Access Card */}
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-[30px] border border-emerald-100 dark:border-slate-800 shadow-xl shadow-slate-100/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-brand-green/10 text-brand-green flex items-center justify-center shrink-0">
+            <BookOpen size={24} />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 bg-brand-green/10 text-brand-green text-[9px] font-black uppercase tracking-wider rounded-md">
+                Recurso Institucional
+              </span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Código: 170 • Secretaría de Inclusión y Cohesión Social</span>
+            </div>
+            <h3 className="text-base sm:text-lg font-black text-slate-800 dark:text-white tracking-tight mt-1">
+              Cartilla Pedagógica de Derechos y Rutas de Atención – Quibdó
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Consulta interactiva de derechos, rutas de atención por sector, lectura fácil y material descargable para ciudadanía y funcionarios.
+            </p>
+          </div>
+        </div>
+        <a
+          href="https://cartilla-inclusion-quibdo.onrender.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-6 py-3.5 bg-brand-green hover:bg-emerald-700 text-white rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-brand-green/20 flex items-center justify-center gap-2 shrink-0"
+        >
+          <span>Ir a la Cartilla</span>
+          <ExternalLink size={16} />
+        </a>
       </div>
 
       {/* Filters Panel */}

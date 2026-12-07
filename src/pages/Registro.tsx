@@ -19,15 +19,15 @@ const schema = z.object({
     .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/, 'El nombre solo debe contener texto'),
   tipo_documento: z.string(),
   numero_documento: z.string()
-    .min(5, 'Documento inválido')
-    .regex(/^\d+$/, 'El documento solo debe contener números'),
+    .min(2, 'Documento inválido')
+    .regex(/^[0-9a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s\.\-_]+$/, 'Número de documento o "No aplica"'),
   genero: z.string(),
   rango_edad: z.string(),
   sabe_leer: z.boolean(),
   sabe_escribir: z.boolean(),
   numero_celular: z.string()
     .min(7, 'Mínimo 7 dígitos')
-    .regex(/^\d+$/, 'El teléfono solo debe contener números'),
+    .regex(/^[0-9\s\-\+\/]+$/, 'El teléfono solo debe contener números o guiones'),
   correo_electronico: z.string()
     .email('Ingrese un correo electrónico válido (ej: usuario@correo.com)')
     .optional()
@@ -229,7 +229,7 @@ export const Registro: React.FC = () => {
   React.useEffect(() => {
     if (editId) return; // No validar si estamos editando
     const trimmed = numero_doc?.toString().trim();
-    if (!trimmed || trimmed.length < 5) {
+    if (!trimmed || trimmed.length < 5 || ['no aplica', 'no_aplica', 'sin documento', 'en trámite', 'en tramite', 'n/a'].includes(trimmed.toLowerCase())) {
       setDocExists(null);
       return;
     }

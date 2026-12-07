@@ -774,8 +774,88 @@ export const ListadoBeneficiarios: React.FC = () => {
                   {selectedBeneficiario?.madre_cabeza_familia && (
                     <DetailRow label="Nombre Madre Cabeza" value={selectedBeneficiario?.nombre_madre_cabeza || 'N/A'} />
                   )}
+                  {selectedBeneficiario?.estatus_migratorio && (
+                    <DetailRow label="Estatus Migratorio" value={selectedBeneficiario.estatus_migratorio} />
+                  )}
+                  {selectedBeneficiario?.nacionalidad && (
+                    <DetailRow label="Nacionalidad" value={selectedBeneficiario.nacionalidad} />
+                  )}
+                  {selectedBeneficiario?.personas_vive && (
+                    <DetailRow label="Personas con las que vive" value={String(selectedBeneficiario.personas_vive)} />
+                  )}
+                  {selectedBeneficiario?.necesidades_prioritarias_cargo && (
+                    <DetailRow label="Personas prioritarias a cargo" value={selectedBeneficiario.necesidades_prioritarias_cargo} />
+                  )}
                 </>
               </div>
+
+              {(selectedBeneficiario?.necesidades_prioritarias || selectedBeneficiario?.accion_ruta_acordada || selectedBeneficiario?.observaciones) && (
+                <div className="mt-8 bg-blue-50/50 rounded-2xl p-6 border border-blue-100 space-y-4">
+                  <h4 className="text-sm font-bold text-blue-900 uppercase tracking-wide border-b border-blue-100 pb-2 flex items-center gap-2">
+                    <div className="w-2 h-4 bg-blue-600 rounded-full"></div>
+                    Atención y Seguimiento de Población Migrante
+                  </h4>
+                  {selectedBeneficiario?.necesidades_prioritarias && (
+                    <div>
+                      <p className="text-[11px] font-bold text-blue-600 uppercase">Necesidades Prioritarias Identificadas</p>
+                      <p className="text-sm text-slate-700 mt-1">{selectedBeneficiario.necesidades_prioritarias}</p>
+                    </div>
+                  )}
+                  {selectedBeneficiario?.accion_ruta_acordada && (
+                    <div>
+                      <p className="text-[11px] font-bold text-blue-600 uppercase">Acción / Ruta Acordada</p>
+                      <p className="text-sm text-slate-700 mt-1">{selectedBeneficiario.accion_ruta_acordada}</p>
+                    </div>
+                  )}
+                  {selectedBeneficiario?.observaciones && (
+                    <div>
+                      <p className="text-[11px] font-bold text-blue-600 uppercase">Observación Breve y Objetiva</p>
+                      <p className="text-sm text-slate-700 mt-1 font-medium">{selectedBeneficiario.observaciones}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(selectedBeneficiario?.nna_nombre || selectedBeneficiario?.nna_cuidador) && (
+                <div className="mt-8 bg-emerald-50/50 rounded-2xl p-6 border border-emerald-100 space-y-4">
+                  <h4 className="text-sm font-bold text-brand-green uppercase tracking-wide border-b border-emerald-100 pb-2 flex items-center gap-2">
+                    <div className="w-2 h-4 bg-brand-green rounded-full"></div>
+                    Información de Niños, Niñas o Adolescentes (NNA)
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-8">
+                    {selectedBeneficiario?.nna_nombre && (
+                      <DetailRow label="Nombre o Preferencia NNA" value={selectedBeneficiario.nna_nombre} />
+                    )}
+                    {selectedBeneficiario?.nna_edad && (
+                      <DetailRow label="Edad Aproximada NNA" value={selectedBeneficiario.nna_edad} />
+                    )}
+                    {selectedBeneficiario?.nna_cuidador && (
+                      <DetailRow label="Adulto Cuidador / Responsable" value={selectedBeneficiario.nna_cuidador} />
+                    )}
+                    {selectedBeneficiario?.nna_parentesco && (
+                      <DetailRow label="Parentesco con el Cuidador" value={selectedBeneficiario.nna_parentesco} />
+                    )}
+                    {selectedBeneficiario?.nna_acompanado && (
+                      <DetailRow label="¿Se encuentra acompañado/a?" value={selectedBeneficiario.nna_acompanado} />
+                    )}
+                    {selectedBeneficiario?.nna_participacion_estado && (
+                      <DetailRow label="Estado Observado" value={selectedBeneficiario.nna_participacion_estado} />
+                    )}
+                    {selectedBeneficiario?.nna_alertas && (
+                      <DetailRow label="Alertas de Protección / Necesidades" value={selectedBeneficiario.nna_alertas} />
+                    )}
+                    {selectedBeneficiario?.nna_accion_seguimiento && (
+                      <DetailRow label="Acción y Seguimiento NNA" value={selectedBeneficiario.nna_accion_seguimiento} />
+                    )}
+                  </div>
+                  {selectedBeneficiario?.nna_descripcion_minima && (
+                    <div className="pt-2 border-t border-emerald-100/60">
+                      <p className="text-[11px] font-bold text-brand-green uppercase">Descripción Objetiva Mínima NNA / Familia</p>
+                      <p className="text-sm text-slate-700 mt-1">{selectedBeneficiario.nna_descripcion_minima}</p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="mt-12 bg-slate-50 rounded-2xl p-6 border border-slate-100">
                 <h4 className="text-sm font-bold text-slate-800 uppercase mb-4 border-b border-slate-200 pb-2 flex items-center gap-2">

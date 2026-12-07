@@ -802,6 +802,10 @@ async function startServer() {
     try {
       const { documento } = req.params;
       const trimmed = documento.trim();
+      const docLower = trimmed.toLowerCase();
+      if (['no aplica', 'no_aplica', 'sin documento', 'en trámite', 'en tramite', 'n/a', 'no_documento'].includes(docLower)) {
+        return res.json({ exists: false, nombre: null, linea_nombre: null });
+      }
       const docNum = Number(trimmed);
       
       // Use a more inclusive query to find duplicates even with whitespace or type differences
@@ -1098,32 +1102,35 @@ async function startServer() {
       
       if (sanitizedBody.numero_documento) {
         const docTrimmed = sanitizedBody.numero_documento.toString().trim();
-        const docNum = Number(docTrimmed);
-        const queryCheck: any = {
-          _id: { $ne: safeObjectId(id) },
-          $or: [
-            { numero_documento: docTrimmed },
-            { numero_documento: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
-            { identificacion: docTrimmed },
-            { identificacion: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
-            { numero_identificacion: docTrimmed },
-            { numero_identificacion: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
-            { cedula: docTrimmed },
-            { cedula: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } }
-          ]
-        };
-        if (!isNaN(docNum)) {
-          queryCheck.$or.push({ numero_documento: docNum });
-          queryCheck.$or.push({ identificacion: docNum });
-          queryCheck.$or.push({ numero_identificacion: docNum });
-          queryCheck.$or.push({ cedula: docNum });
-        }
+        const docLower = docTrimmed.toLowerCase();
+        if (!['no aplica', 'no_aplica', 'sin documento', 'en trámite', 'en tramite', 'n/a', 'no_documento'].includes(docLower)) {
+          const docNum = Number(docTrimmed);
+          const queryCheck: any = {
+            _id: { $ne: safeObjectId(id) },
+            $or: [
+              { numero_documento: docTrimmed },
+              { numero_documento: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
+              { identificacion: docTrimmed },
+              { identificacion: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
+              { numero_identificacion: docTrimmed },
+              { numero_identificacion: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
+              { cedula: docTrimmed },
+              { cedula: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } }
+            ]
+          };
+          if (!isNaN(docNum)) {
+            queryCheck.$or.push({ numero_documento: docNum });
+            queryCheck.$or.push({ identificacion: docNum });
+            queryCheck.$or.push({ numero_identificacion: docNum });
+            queryCheck.$or.push({ cedula: docNum });
+          }
 
-        const existingDoc = await db.collection('beneficiarios').findOne(queryCheck);
-        if (existingDoc) {
-          return res.status(409).json({ 
-            error: `El documento "${docTrimmed}" ya se encuentra registrado a nombre de "${existingDoc.nombre_completo || existingDoc.nombre || 'otro usuario'}".` 
-          });
+          const existingDoc = await db.collection('beneficiarios').findOne(queryCheck);
+          if (existingDoc) {
+            return res.status(409).json({ 
+              error: `El documento "${docTrimmed}" ya se encuentra registrado a nombre de "${existingDoc.nombre_completo || existingDoc.nombre || 'otro usuario'}".` 
+            });
+          }
         }
       }
 
@@ -1167,37 +1174,40 @@ async function startServer() {
 
       if (sanitizedBody.numero_documento) {
         const docTrimmed = sanitizedBody.numero_documento.toString().trim();
-        const docNum = Number(docTrimmed);
-        const queryCheck: any = {
-          $or: [
-            { numero_documento: docTrimmed },
-            { numero_documento: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
-            { identificacion: docTrimmed },
-            { identificacion: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
-            { numero_identificacion: docTrimmed },
-            { numero_identificacion: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
-            { cedula: docTrimmed },
-            { cedula: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } }
-          ]
-        };
-        if (!isNaN(docNum)) {
-          queryCheck.$or.push({ numero_documento: docNum });
-          queryCheck.$or.push({ identificacion: docNum });
-          queryCheck.$or.push({ numero_identificacion: docNum });
-          queryCheck.$or.push({ cedula: docNum });
-        }
+        const docLower = docTrimmed.toLowerCase();
+        if (!['no aplica', 'no_aplica', 'sin documento', 'en trámite', 'en tramite', 'n/a', 'no_documento'].includes(docLower)) {
+          const docNum = Number(docTrimmed);
+          const queryCheck: any = {
+            $or: [
+              { numero_documento: docTrimmed },
+              { numero_documento: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
+              { identificacion: docTrimmed },
+              { identificacion: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
+              { numero_identificacion: docTrimmed },
+              { numero_identificacion: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } },
+              { cedula: docTrimmed },
+              { cedula: { $regex: new RegExp(`^\\s*${docTrimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i') } }
+            ]
+          };
+          if (!isNaN(docNum)) {
+            queryCheck.$or.push({ numero_documento: docNum });
+            queryCheck.$or.push({ identificacion: docNum });
+            queryCheck.$or.push({ numero_identificacion: docNum });
+            queryCheck.$or.push({ cedula: docNum });
+          }
 
-        const existingDoc = await db.collection('beneficiarios').findOne(queryCheck);
-        if (existingDoc) {
-          return res.status(409).json({ 
-            error: `El documento "${docTrimmed}" ya se encuentra registrado a nombre de "${existingDoc.nombre_completo || existingDoc.nombre || 'otro usuario'}".` 
-          });
+          const existingDoc = await db.collection('beneficiarios').findOne(queryCheck);
+          if (existingDoc) {
+            return res.status(409).json({ 
+              error: `El documento "${docTrimmed}" ya se encuentra registrado a nombre de "${existingDoc.nombre_completo || existingDoc.nombre || 'otro usuario'}".` 
+            });
+          }
         }
       }
 
       const data = {
         ...sanitizedBody,
-        fecha_registro: new Date().toISOString(),
+        fecha_registro: sanitizedBody.fecha_registro || new Date().toISOString(),
       };
       const result = await db.collection('beneficiarios').insertOne(data);
       res.status(201).json({ id: result.insertedId, ...data });
