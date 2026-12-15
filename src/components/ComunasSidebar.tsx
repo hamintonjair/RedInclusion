@@ -1,5 +1,5 @@
 import React from 'react';
-import { COMUNA_COLORS } from './MapaRegistros';
+import { COMUNA_COLORS, sortComunasKeys } from './MapaRegistros';
 import { cn } from '../lib/utils';
 import { MapPin } from 'lucide-react';
 
@@ -8,11 +8,7 @@ interface ComunasSidebarProps {
 }
 
 export const ComunasSidebar: React.FC<ComunasSidebarProps> = ({ agrupadoPorComuna }) => {
-  const comunas = Object.keys(agrupadoPorComuna).sort((a, b) => {
-    if (a === 'Zonas Rurales') return 1;
-    if (b === 'Zonas Rurales') return -1;
-    return a.localeCompare(b, undefined, { numeric: true });
-  });
+  const comunas = sortComunasKeys(Object.keys(agrupadoPorComuna));
 
   return (
     <div className="flex flex-col h-full bg-white">

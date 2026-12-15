@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 
+export const OTROS_BARRIOS_KEY = 'Otros Barrios Registrados';
+
 // Colores por comuna
 export const COMUNA_COLORS: Record<string, string> = {
   'Comuna 1': '#e74c3c', // Rojo
@@ -9,7 +11,22 @@ export const COMUNA_COLORS: Record<string, string> = {
   'Comuna 5': '#2980b9', // Azul
   'Comuna 6': '#8e44ad', // Morado
   'Zonas Rurales': '#7f8c8d', // Gris
+  [OTROS_BARRIOS_KEY]: '#0d9488', // Verde azulado (Barrios sin coordenadas)
 };
+
+export function sortComunasKeys(keys: string[]): string[] {
+  const priority = (key: string) => {
+    if (key === 'Zonas Rurales') return 1;
+    if (key === OTROS_BARRIOS_KEY) return 2;
+    return 0;
+  };
+  return [...keys].sort((a, b) => {
+    const pa = priority(a);
+    const pb = priority(b);
+    if (pa !== pb) return pa - pb;
+    return a.localeCompare(b, undefined, { numeric: true });
+  });
+}
 
 // Función para normalizar nombres de barrios
 export const normalizarNombreBarrio = (nombre: string) => {
@@ -21,55 +38,91 @@ export const normalizarNombreBarrio = (nombre: string) => {
     .replace(/[^a-z0-9]/g, ''); // Eliminar caracteres especiales
 };
 
-// Agrupa los registros por comuna y barrio, asegurando que se incluyan todos los barrios definidos en los datos estáticos
+// Agrupa los registros por comuna y barrio, separando los barrios registrados manualmente (sin coordenadas) en su propio apartado
 export function agruparPorComunaYBarrio(registros: any[], barriosPorComunaEstatico: any[]) {
   const resultado: Record<string, Record<string, number>> = {};
+  const barriosOficialesPorComuna: Record<string, string[]> = {};
   
-  // 1. Inicializar con todos los barrios conocidos en 0
+  // 1. Inicializar con todos los barrios oficiales conocidos en 0
   if (Array.isArray(barriosPorComunaEstatico)) {
     barriosPorComunaEstatico.forEach(c => {
       if (c.comuna === 'Zonas Rurales') return;
       resultado[c.comuna] = {};
+      barriosOficialesPorComuna[c.comuna] = [];
       
       if (Array.isArray(c.barrios)) {
         c.barrios.forEach((b: any) => {
           resultado[c.comuna][b.nombre] = 0;
+          barriosOficialesPorComuna[c.comuna].push(b.nombre);
         });
       }
     });
   }
 
+  // Mapa auxiliar para evitar duplicados por mayúsculas/acentos en Zonas Rurales y Otros Barrios Registrados
+  const ruralDisplayByNorm: Record<string, string> = {};
+  const otrosDisplayByNorm: Record<string, string> = {};
+
   // 2. Contabilizar los registros reales
   if (Array.isArray(registros)) {
     registros.forEach(r => {
       if (!r.comuna) return;
-      const comunaOriginal = r.comuna.trim();
-      const barrioNombreReal = r.barrio ? r.barrio.trim() : 'Sin barrio';
+      const comunaOriginal = String(r.comuna).trim();
+      const barrioNombreReal = r.barrio ? String(r.barrio).trim() : 'Sin barrio';
       const barrioNormalizado = normalizarNombreBarrio(barrioNombreReal);
-      
-      // Encontrar la comuna correcta (insensible a mayúsculas/minúsculas)
-      const comunaKey = Object.keys(resultado).find(k => k.toLowerCase() === comunaOriginal.toLowerCase());
-      const comuna = comunaKey || comunaOriginal;
-      
-      if (!resultado[comuna]) {
-        resultado[comuna] = {};
+
+      // Caso A: Zonas Rurales
+      if (comunaOriginal.toLowerCase() === 'zonas rurales') {
+        if (!resultado['Zonas Rurales']) {
+          resultado['Zonas Rurales'] = {};
+        }
+        const keyNorm = barrioNormalizado || 'sinbarrio';
+        if (!ruralDisplayByNorm[keyNorm]) {
+          ruralDisplayByNorm[keyNorm] = barrioNombreReal;
+        }
+        const label = ruralDisplayByNorm[keyNorm];
+        resultado['Zonas Rurales'][label] = (resultado['Zonas Rurales'][label] || 0) + 1;
+        return;
       }
-      
-      // Intentar encontrar el barrio en el mapa inicializado usando normalización
-      const barriosEnComuna = Object.keys(resultado[comuna]);
+
+      // Encontrar la comuna oficial (insensible a mayúsculas/minúsculas)
+      const comunaKey = Object.keys(barriosOficialesPorComuna).find(
+        k => k.toLowerCase() === comunaOriginal.toLowerCase()
+      );
+      const comuna = comunaKey || comunaOriginal;
+
+      // Intentar encontrar el barrio en la lista oficial de la comuna usando normalización
+      const oficiales = comunaKey ? barriosOficialesPorComuna[comunaKey] : [];
       let encontrado = false;
-      
-      for (const nombreB of barriosEnComuna) {
+
+      for (const nombreB of oficiales) {
         if (normalizarNombreBarrio(nombreB) === barrioNormalizado) {
           resultado[comuna][nombreB] += 1;
           encontrado = true;
           break;
         }
       }
-      
-      // Si no se encontró en la lista estática, se agrega como barrio nuevo
+
+      // Si no está en la lista oficial:
       if (!encontrado) {
-        resultado[comuna][barrioNombreReal] = (resultado[comuna][barrioNombreReal] || 0) + 1;
+        const tieneCoordenadas = Boolean(r.barrio_lat && r.barrio_lng);
+        if (tieneCoordenadas) {
+          if (!resultado[comuna]) {
+            resultado[comuna] = {};
+          }
+          resultado[comuna][barrioNombreReal] = (resultado[comuna][barrioNombreReal] || 0) + 1;
+        } else {
+          // Barrio registrado sin coordenadas -> Apartado "Otros Barrios Registrados"
+          if (!resultado[OTROS_BARRIOS_KEY]) {
+            resultado[OTROS_BARRIOS_KEY] = {};
+          }
+          const keyNorm = `${barrioNormalizado || 'sinbarrio'}|${comuna.toLowerCase()}`;
+          if (!otrosDisplayByNorm[keyNorm]) {
+            otrosDisplayByNorm[keyNorm] = `${barrioNombreReal} (${comuna})`;
+          }
+          const label = otrosDisplayByNorm[keyNorm];
+          resultado[OTROS_BARRIOS_KEY][label] = (resultado[OTROS_BARRIOS_KEY][label] || 0) + 1;
+        }
       }
     });
   }

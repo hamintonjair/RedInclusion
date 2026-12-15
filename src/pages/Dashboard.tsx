@@ -40,7 +40,7 @@ import {
 import { cn, formatDate } from '../lib/utils';
 import * as Dialog from '@radix-ui/react-dialog';
 import api from '../lib/api';
-import MapaRegistros, { agruparPorComunaYBarrio } from '../components/MapaRegistros';
+import MapaRegistros, { agruparPorComunaYBarrio, normalizarNombreBarrio, sortComunasKeys } from '../components/MapaRegistros';
 import { ComunasSidebar } from '../components/ComunasSidebar';
 import { barriosPorComuna } from '../data/barrios';
 import { SociodemographicStats } from '../components/SociodemographicStats';
@@ -171,8 +171,9 @@ export const Dashboard: React.FC = () => {
           );
           
           if (comunaData) {
+            const barrioNorm = normalizarNombreBarrio((r.barrio || "").toString());
             const barrioData = comunaData.barrios.find(b => 
-              b.nombre.toLowerCase() === (r.barrio || "").toString().trim().toLowerCase()
+              normalizarNombreBarrio(b.nombre) === barrioNorm
             );
             
             if (barrioData) {
@@ -223,11 +224,7 @@ export const Dashboard: React.FC = () => {
   const handleCopyReport = () => {
     try {
       const agrupacion = agruparPorComunaYBarrio(registrosMapa, barriosPorComuna);
-      const comunasOrdenadas = Object.keys(agrupacion).sort((a, b) => {
-        if (a === 'Zonas Rurales') return 1;
-        if (b === 'Zonas Rurales') return -1;
-        return a.localeCompare(b, undefined, { numeric: true });
-      });
+      const comunasOrdenadas = sortComunasKeys(Object.keys(agrupacion));
 
       let text = `RED DE INCLUSIÓN - ALCALDÍA DE QUIBDÓ\n`;
       text += `Reporte Territorial de Registros • ${selectedLinea}\n`;
@@ -866,11 +863,7 @@ export const Dashboard: React.FC = () => {
                       <tbody className="divide-y divide-slate-100 print:divide-slate-200">
                         {(() => {
                           const agrupacion = agruparPorComunaYBarrio(registrosMapa, barriosPorComuna);
-                          const comunasOrdenadas = Object.keys(agrupacion).sort((a, b) => {
-                            if (a === 'Zonas Rurales') return 1;
-                            if (b === 'Zonas Rurales') return -1;
-                            return a.localeCompare(b, undefined, { numeric: true });
-                          });
+                          const comunasOrdenadas = sortComunasKeys(Object.keys(agrupacion));
 
                           return comunasOrdenadas.map((comuna) => {
                             const totalComuna = Object.values(agrupacion[comuna]).reduce((sum, val) => sum + val, 0);

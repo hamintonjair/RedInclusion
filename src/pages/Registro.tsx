@@ -7,11 +7,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Save, User, MapPin, HeartPulse, GraduationCap, ClipboardList, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { barriosPorComuna } from '../data/barriosPorComuna';
+import { normalizarNombreBarrio } from '../components/MapaRegistros';
 import { cn, trimCanvasToDataUrl } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import api from '../lib/api';
 
 import SignatureCanvas from 'react-signature-canvas';
+
+const OTHER_BARRIO_VALUE = '__OTRO_BARRIO__';
 
 const schema = z.object({
   nombre_completo: z.string()
@@ -80,6 +83,7 @@ export const Registro: React.FC = () => {
   const [emailExists, setEmailExists] = React.useState<{ exists: boolean; nombre: string | null } | null>(null);
   const [successModal, setSuccessModal] = React.useState<{message: string; isUpdate: boolean} | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [isCustomBarrio, setIsCustomBarrio] = React.useState(false);
 
   const sigPad = React.useRef<any>(null);
   const sigContainerRef = React.useRef<HTMLDivElement>(null);
@@ -210,6 +214,7 @@ export const Registro: React.FC = () => {
   });
 
   const selectedComuna = watch('comuna');
+  const selectedBarrio = watch('barrio');
   const hasDiscapacidad = watch('tiene_discapacidad');
   const hasAyuda = watch('ayuda_humanitaria');
   const hasMadreCabeza = watch('madre_cabeza_familia');
@@ -318,6 +323,25 @@ export const Registro: React.FC = () => {
               nombre_madre_cabeza: beneficiarioData.nombre_madre_cabeza ?? '',
               tipo_pobreza: beneficiarioData.tipo_pobreza ?? 'Pobreza extrema (A)',
             };
+            // Detectar si el barrio guardado no existe en el catálogo oficial de la comuna
+            let resolvedBarrio = beneficiarioData.barrio || '';
+            if (beneficiarioData.comuna && beneficiarioData.comuna !== 'Zonas Rurales' && resolvedBarrio) {
+              const comunaMatch = barriosPorComuna.find(
+                c => c.comuna.toLowerCase() === String(beneficiarioData.comuna).trim().toLowerCase()
+              );
+              const barrioMatch = comunaMatch?.barrios.find(
+                b => normalizarNombreBarrio(b.nombre) === normalizarNombreBarrio(String(resolvedBarrio))
+              );
+              if (barrioMatch) {
+                resolvedBarrio = barrioMatch.nombre;
+                setIsCustomBarrio(false);
+              } else {
+                setIsCustomBarrio(true);
+              }
+            } else {
+              setIsCustomBarrio(false);
+            }
+            formattedData.barrio = resolvedBarrio;
             reset(formattedData);
             if (beneficiarioData.firma) {
               setIsEditingSignature(false);
@@ -395,6 +419,14 @@ export const Registro: React.FC = () => {
       data.firma = sigPad.current.getCanvas().toDataURL('image/png');
     } else {
       data.firma = currentFirma;
+    }
+
+    // Normalizar nombre del barrio antes de guardar
+    data.barrio = (data.barrio || '').trim();
+    if (!data.barrio || data.barrio === OTHER_BARRIO_VALUE) {
+      setErrorMessage('Por favor seleccione o escriba el nombre del barrio.');
+      setIsSubmitting(false);
+      return;
     }
 
     try {
@@ -639,18 +671,64 @@ export const Registro: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-100">
-              <SelectField label="Comuna" {...register('comuna')} error={errors.comuna?.message}>
+              <SelectField
+                label="Comuna"
+                {...register('comuna', {
+                  onChange: () => {
+                    setIsCustomBarrio(false);
+                    setValue('barrio', '', { shouldValidate: false });
+                  }
+                })}
+                error={errors.comuna?.message}
+              >
                 <option value="">Seleccione Comuna</option>
                 {barriosPorComuna.map(c => <option key={c.comuna} value={c.comuna}>{c.comuna}</option>)}
               </SelectField>
               
               {selectedComuna === 'Zonas Rurales' ? (
-                <InputField label="Nombre de la Vereda/Corregimiento" {...register('barrio')} error={errors.barrio?.message} />
+                <InputField
+                  label="Nombre de la Vereda/Corregimiento"
+                  placeholder="Escriba el nombre de la vereda o corregimiento"
+                  {...register('barrio')}
+                  error={errors.barrio?.message}
+                />
               ) : (
-                <SelectField label="Barrio" {...register('barrio')} disabled={!selectedComuna} error={errors.barrio?.message}>
+                <SelectField
+                  label="Barrio"
+                  value={isCustomBarrio ? OTHER_BARRIO_VALUE : (selectedBarrio || '')}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                    const val = e.target.value;
+                    if (val === OTHER_BARRIO_VALUE) {
+                      setIsCustomBarrio(true);
+                      setValue('barrio', '', { shouldValidate: false });
+                    } else {
+                      setIsCustomBarrio(false);
+                      setValue('barrio', val, { shouldValidate: true });
+                    }
+                  }}
+                  disabled={!selectedComuna}
+                  error={!isCustomBarrio ? errors.barrio?.message : undefined}
+                >
                   <option value="">Seleccione Barrio</option>
                   {barrios.map(b => <option key={b.nombre} value={b.nombre}>{b.nombre}</option>)}
+                  {selectedComuna && (
+                    <option value={OTHER_BARRIO_VALUE}>+ El barrio no está en la lista (Registrar nuevo)</option>
+                  )}
                 </SelectField>
+              )}
+
+              {selectedComuna && selectedComuna !== 'Zonas Rurales' && isCustomBarrio && (
+                <div className="md:col-span-2">
+                  <InputField
+                    label="Nombre del Barrio (No listado)"
+                    placeholder="Escriba el nombre del barrio..."
+                    {...register('barrio')}
+                    error={errors.barrio?.message}
+                  />
+                  <p className="text-[11px] text-slate-400 font-medium mt-1.5 ml-1">
+                    Se guardará en esta comuna y aparecerá en el apartado <span className="font-bold text-teal-600">Otros Barrios Registrados</span> del mapa.
+                  </p>
+                </div>
               )}
             </div>
           </div>
