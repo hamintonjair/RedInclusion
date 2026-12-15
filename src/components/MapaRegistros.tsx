@@ -82,7 +82,45 @@ interface MapaRegistrosProps {
   totalRegistros?: number;
 }
 
+// Dimensiones intrínsecas exactas del SVG oficial (/mapa-quibdo.svg)
+const SVG_VIEWBOX_WIDTH = 202.68988;
+const SVG_VIEWBOX_HEIGHT = 251.82337;
+const SVG_ASPECT_RATIO = SVG_VIEWBOX_WIDTH / SVG_VIEWBOX_HEIGHT;
+
+// Referencia histórica de calibración (1200x900) para mantener alineación exacta de los puntos
+const REF_WIDTH = 1200;
+const REF_HEIGHT = 900;
+const SVG_DRAWN_WIDTH_IN_REF = REF_HEIGHT * SVG_ASPECT_RATIO;
+const SVG_OFFSET_X_IN_REF = (REF_WIDTH - SVG_DRAWN_WIDTH_IN_REF) / 2;
+
 const MapaRegistros: React.FC<MapaRegistrosProps> = ({ registros, totalRegistros = 0 }) => {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [mapSize, setMapSize] = React.useState<{ width: number; height: number } | null>(null);
+
+  React.useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const style = window.getComputedStyle(el);
+      const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const availW = Math.max(0, el.clientWidth - padX);
+      const availH = Math.max(0, el.clientHeight - padY);
+
+      if (availW > 0 && availH > 0) {
+        const width = Math.min(availW, availH * SVG_ASPECT_RATIO);
+        const height = width / SVG_ASPECT_RATIO;
+        setMapSize({ width, height });
+      }
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const barriosMarcados = useMemo(() => {
     if (!Array.isArray(registros)) return [];
     const registrosFiltrados = registros.filter(r => r.barrio_lat && r.barrio_lng);
@@ -94,87 +132,82 @@ const MapaRegistros: React.FC<MapaRegistrosProps> = ({ registros, totalRegistros
     }));
   }, [registros]);
 
-  // Conversión de lat/lng a coordenadas X/Y sobre la imagen SVG Oficial de Quibdó (Wikimedia)
-  const latLngToXY = (lat: number, lng: number) => {
-    // Coordenadas calibradas según las instrucciones oficiales del sistema Red Inclusión
+  // Conversión de lat/lng a porcentajes exactos sobre el SVG oficial de Quibdó
+  const latLngToPercent = (lat: number, lng: number) => {
     const minLat = 5.6800;
     const maxLat = 5.7000;
     const minLng = -76.6820;
     const maxLng = -76.6400;
-    const width = 1200;
-    const height = 900;
-    
-    // Proyección lineal estándar para el SVG de Quibdó
-    const x = ((lng - minLng) / (maxLng - minLng)) * width;
-    const y = height - ((lat - minLat) / (maxLat - minLat)) * height;
-    
-    return { x, y };
+
+    const x = ((lng - minLng) / (maxLng - minLng)) * REF_WIDTH;
+    const y = REF_HEIGHT - ((lat - minLat) / (maxLat - minLat)) * REF_HEIGHT;
+
+    const leftPct = ((x - SVG_OFFSET_X_IN_REF) / SVG_DRAWN_WIDTH_IN_REF) * 100;
+    const topPct = (y / REF_HEIGHT) * 100;
+
+    return { leftPct, topPct };
   };
 
   return (
-    <div className="w-full h-full flex items-center justify-center bg-[#f8fafc] p-0 overflow-hidden">
-      {/* 
-        Viewport del mapa: Aplicamos un ligero zoom (scale) para que el mapa 
-        ocupe más espacio y eliminemos los bordes blancos del SVG original.
-      */}
-      <div 
-        className="relative bg-white shadow-inner flex items-center justify-center"
-        style={{ 
-          aspectRatio: '1200 / 900',
-          width: '100%',
-          maxWidth: '100%',
-          maxHeight: '100%',
-        }}
+    <div
+      ref={containerRef}
+      className="relative w-full h-full flex items-center justify-center bg-white px-4 py-6 md:px-8 md:py-8 overflow-hidden"
+    >
+      {/* Contenedor del mapa ajustado al 100% dentro del marco blanco sin recortes */}
+      <div
+        className="relative select-none shrink-0"
+        style={
+          mapSize
+            ? { width: `${mapSize.width}px`, height: `${mapSize.height}px` }
+            : { height: '100%', aspectRatio: `${SVG_VIEWBOX_WIDTH} / ${SVG_VIEWBOX_HEIGHT}`, maxWidth: '100%' }
+        }
       >
-        {/* Contenedor de Capas con Zoom (Al 130%) */}
-        <div className="relative w-full h-full transform scale-[1.2] transition-transform duration-500">
-          <img 
-            src="/mapa-quibdo.svg" 
-            alt="Mapa oficial comunas Quibdó" 
-            className="w-full h-full object-contain select-none opacity-90"
-          />
-          
-          {barriosMarcados.map((barrio, idx) => {
-            const { x, y } = latLngToXY(barrio.lat, barrio.lng);
-            const color = COMUNA_COLORS[barrio.comuna] || '#e74c3c';
-            return (
-              <div
-                key={idx}
-                className="absolute z-10 transition-all hover:scale-150 cursor-pointer"
-                style={{
-                  left: `${(x / 1200) * 100}%`,
-                  top: `${(y / 900) * 100}%`,
-                  transform: 'translate(-50%, -50%)',
-                }}
-                title={`${barrio.barrio} (${barrio.comuna})`}
-              >
-                {/* Marker Ultra-fino: Borde blanco, centro color comuna */}
-                <div 
-                  className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-white border-[0.5px] shadow-sm flex items-center justify-center"
-                  style={{ borderColor: 'rgba(255,255,255,0.8)' }}
-                >
-                  <div 
-                    className="w-full h-full rounded-full border border-black/5"
-                    style={{ backgroundColor: color }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <img
+          src="/mapa-quibdo.svg"
+          alt="Mapa oficial comunas Quibdó"
+          className="w-full h-full object-contain select-none opacity-95 block"
+        />
 
-        {/* Floating Pill - Posicionada arriba con estilo minimalista */}
-        <div className="absolute top-10 left-1/2 -translate-x-1/2 flex items-center bg-[#333333]/90 backdrop-blur-md text-white px-5 py-1.5 rounded-full shadow-2xl z-40 font-medium whitespace-nowrap border border-white/10 transform scale-90 md:scale-100">
-          <span className="text-[12px] opacity-70 uppercase tracking-widest font-black">Mostrando</span>
-          <div className="mx-3 bg-white/20 px-2.5 py-0.5 rounded-lg font-black text-[12px] tabular-nums">
-            {registros.length}
-          </div>
-          <span className="text-[12px] opacity-70 uppercase tracking-widest font-black">de</span>
-          <div className="mx-3 font-black text-[12px] tabular-nums text-white/50">
-            {totalRegistros}
-          </div>
-          <span className="text-[11px] opacity-50 uppercase tracking-widest font-black">Reg.</span>
+        {barriosMarcados.map((barrio, idx) => {
+          const { leftPct, topPct } = latLngToPercent(barrio.lat, barrio.lng);
+          const color = COMUNA_COLORS[barrio.comuna] || '#e74c3c';
+          return (
+            <div
+              key={idx}
+              className="absolute z-10 transition-transform hover:scale-150 cursor-pointer"
+              style={{
+                left: `${leftPct}%`,
+                top: `${topPct}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+              title={`${barrio.barrio} (${barrio.comuna})`}
+            >
+              {/* Marker Ultra-fino: Borde blanco, centro color comuna */}
+              <div
+                className="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-white border-[0.5px] shadow-sm flex items-center justify-center"
+                style={{ borderColor: 'rgba(255,255,255,0.85)' }}
+              >
+                <div
+                  className="w-full h-full rounded-full border border-black/5"
+                  style={{ backgroundColor: color }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Floating Pill - Ubicada en esquina superior izquierda sin tapar el título ni las comunas */}
+      <div className="absolute top-5 left-5 sm:top-6 sm:left-8 flex items-center bg-[#333333]/90 backdrop-blur-md text-white px-4 sm:px-5 py-1.5 rounded-full shadow-2xl z-30 font-medium whitespace-nowrap border border-white/10">
+        <span className="text-[11px] sm:text-[12px] opacity-70 uppercase tracking-widest font-black">Mostrando</span>
+        <div className="mx-2.5 sm:mx-3 bg-white/20 px-2.5 py-0.5 rounded-lg font-black text-[11px] sm:text-[12px] tabular-nums">
+          {registros.length}
         </div>
+        <span className="text-[11px] sm:text-[12px] opacity-70 uppercase tracking-widest font-black">de</span>
+        <div className="mx-2.5 sm:mx-3 font-black text-[11px] sm:text-[12px] tabular-nums text-white/60">
+          {totalRegistros}
+        </div>
+        <span className="text-[10px] sm:text-[11px] opacity-50 uppercase tracking-widest font-black">Reg.</span>
       </div>
     </div>
   );

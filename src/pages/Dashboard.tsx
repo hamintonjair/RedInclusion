@@ -439,14 +439,14 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Map & List Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch bg-white rounded-b-[40px] border border-slate-100 shadow-2xl shadow-slate-200/50 overflow-hidden h-[950px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch bg-white rounded-b-[40px] border border-slate-100 shadow-2xl shadow-slate-200/50 overflow-hidden lg:h-[1120px]">
         {/* Sidebar on the Left */}
-        <div className="lg:col-span-3 border-r border-slate-50 overflow-hidden flex flex-col h-full">
+        <div className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-100 overflow-hidden flex flex-col max-h-[420px] lg:max-h-none lg:h-full">
           <ComunasSidebar agrupadoPorComuna={agruparPorComunaYBarrio(registrosMapa, barriosPorComuna)} />
         </div>
         
-        {/* Map on the Right - Enlarged and responsive */}
-        <div className="lg:col-span-9 p-0 relative bg-slate-50/10 flex items-center justify-center overflow-hidden h-full">
+        {/* Map on the Right - Full height without clipping */}
+        <div className="lg:col-span-9 p-0 relative bg-white flex items-center justify-center overflow-hidden h-[580px] sm:h-[760px] lg:h-full">
           <div className="absolute top-6 right-8 z-20">
             <button onClick={handlePrint} className="p-3 bg-white/90 backdrop-blur-md shadow-lg text-slate-500 hover:text-brand-blue rounded-xl transition-all hover:scale-110 border border-slate-100/50">
               <Printer size={20} strokeWidth={2.5} />
