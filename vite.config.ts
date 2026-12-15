@@ -11,7 +11,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'logo.png', 'logo.svg', 'icon.png'],
+        includeAssets: ['favicon.ico', 'logo.png', 'logo.svg', 'icon.png', 'mapa-quibdo.svg'],
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg}'],
